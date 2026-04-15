@@ -1,0 +1,1151 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alertix - Patient Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(300deg, #0f2027, #203a43, #2c5364);
+      background-size: 180% 180%;
+      animation: gradient-animation 26s ease infinite;
+      color: #f5f5f5;
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+    @keyframes gradient-animation {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .floating-icon {
+      position: fixed;
+      font-size: 40px;
+      opacity: 0.12;
+      z-index: 0;
+      pointer-events: none;
+      animation: float 28s ease-in-out infinite;
+    }
+    .floating-icon.small { font-size: 28px; opacity: 0.16; }
+    .floating-icon.large { font-size: 56px; opacity: 0.1; }
+
+    .floating-icon.icon1 { top: 10%; left: 6%;  animation-duration: 30s; }
+    .floating-icon.icon2 { top: 70%; left: 10%; animation-duration: 32s; }
+    .floating-icon.icon3 { top: 20%; right: 8%; animation-duration: 28s; }
+    .floating-icon.icon4 { top: 75%; right: 15%; animation-duration: 34s; }
+    .floating-icon.icon5 { top: 45%; left: 35%; animation-duration: 36s; }
+
+    @keyframes float {
+      0%   { transform: translateY(0px) translateX(0px) rotate(0deg); }
+      25%  { transform: translateY(-20px) translateX(10px) rotate(10deg); }
+      50%  { transform: translateY(0px) translateX(20px) rotate(-5deg); }
+      75%  { transform: translateY(20px) translateX(10px) rotate(5deg); }
+      100% { transform: translateY(0px) translateX(0px) rotate(0deg); }
+    }
+
+    .container { display: flex; height: 100vh; position: relative; z-index: 1; }
+    .sidebar {
+      width: 250px;
+      background: rgba(0,0,0,0.35);
+      backdrop-filter: blur(18px);
+      padding: 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      z-index: 1000;
+    }
+    .sidebar h2 { color: white; font-size: 1.6em; margin-bottom: 10px; }
+    .nav-item {
+      padding: 15px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .nav-item:hover, .nav-item.active {
+      background: rgba(255,255,255,0.3);
+      transform: translateX(8px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .main {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+      transition: margin-left 0.3s ease;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      background: rgba(255,255,255,0.96);
+      padding: 20px 25px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      color: #222;
+    }
+    .logo {
+      font-size: 2.2em;
+      font-weight: 800;
+      background: linear-gradient(45deg, #ffbe0b, #fb5607, #ff006e, #3a86ff, #06d6a0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .patient-header h1 { color: #fff; margin-bottom: 5px; }
+    .patient-header p { color: #e0e0e0; }
+
+    .emergency-alert {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(circle at 30% 30%, #ffccd5, #ff1744);
+      border: none;
+      border-radius: 50%;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(255,68,68,0.65);
+      z-index: 2000;
+      animation: emergencyPulse 2s infinite;
+      transition: all 0.3s ease;
+    }
+    .emergency-alert:hover {
+      transform: scale(1.1);
+      box-shadow: 0 15px 40px rgba(255,68,68,0.8);
+    }
+    @keyframes emergencyPulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(255,68,68,0.6); }
+      50% { box-shadow: 0 0 40px rgba(255,68,68,1); }
+    }
+    .emergency-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      z-index: 3000;
+      justify-content: center;
+      align-items: center;
+    }
+    .emergency-modal.active {
+      display: flex;
+      animation: modalFlash 0.5s infinite;
+    }
+    @keyframes modalFlash {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 1; }
+    }
+    .emergency-content {
+      background: linear-gradient(145deg, #fff, #f8f9fa);
+      border-radius: 25px;
+      padding: 40px;
+      text-align: center;
+      max-width: 500px;
+      box-shadow: 0 25px 60px rgba(255,68,68,0.5);
+      border: 3px solid #ff4444;
+      animation: emergencyShake 0.5s ease-in-out infinite;
+      color: #222;
+    }
+    @keyframes emergencyShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      cursor: pointer;
+      padding: 8px;
+      z-index: 1001;
+    }
+    .hamburger span {
+      width: 28px;
+      height: 4px;
+      background: #fff;
+      margin: 3px 0;
+      transition: 0.3s;
+      border-radius: 2px;
+    }
+    .hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(6px, 6px); }
+    .hamburger.active span:nth-child(2) { opacity: 0; }
+    .hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(6px, -6px); }
+
+    .section { display: none; animation: fadeIn 0.5s ease-in; }
+    .section.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .guardian-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.97), rgba(245,250,255,0.9));
+      border-radius: 20px;
+      padding: 25px;
+      margin: 15px 0;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.18);
+      border-left: 6px solid #4ecdc4;
+      transition: all 0.4s ease;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      color: #222;
+    }
+    .guardian-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+    }
+    .guardian-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid #4ecdc4;
+    }
+    .guardian-call {
+      background: linear-gradient(45deg, #4ecdc4, #36cfc9);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      margin-top: 10px;
+    }
+    .guardian-call:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 25px rgba(78,205,196,0.4);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: rgba(255,255,255,0.97);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+      color: #222;
+    }
+    .card h3 { margin-bottom: 10px; }
+    .small-text { font-size: 12px; color: #666; }
+
+    .diet-card {
+      display: flex;
+      gap: 12px;
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 15px;
+      background: rgba(255,255,255,0.96);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    }
+    .diet-image {
+      width: 90px;
+      height: 90px;
+      border-radius: 14px;
+      background-size: cover;
+      background-position: center;
+    }
+    .streak-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .streak-badge {
+      padding: 6px 10px;
+      border-radius: 20px;
+      background: linear-gradient(45deg, #06d6a0, #70e000);
+      color: white;
+      font-weight: 600;
+    }
+
+    .form-row { margin: 10px 0; }
+    .form-row input,
+    .form-row select {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    .medicine-flashcard {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #3a86ff, #00f2fe);
+      color: white;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .medicine-flashcard .left { max-width: 70%; }
+    .medicine-flashcard .time { font-size: 1.1em; font-weight: 700; }
+    .medicine-flashcard .pill-icon { font-size: 2em; }
+
+    #medTimeline li { margin: 6px 0; }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .calendar-day {
+      padding: 10px 0;
+      text-align: center;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.8);
+      font-weight: 600;
+      color: #555;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .calendar-day.done {
+      background: linear-gradient(135deg,#06d6a0,#70e000);
+      color: #fff;
+    }
+    .calendar-day.missed {
+      background: linear-gradient(135deg,#ff6b6b,#f94144);
+      color: #fff;
+    }
+
+    .chatbot-toggle {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg,#3a86ff,#8338ec);
+      color: #fff;
+      font-size: 26px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      cursor: pointer;
+      z-index: 2500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chatbot-panel {
+      position: fixed;
+      bottom: 90px;
+      right: 20px;
+      width: 320px;
+      max-height: 430px;
+      background: rgba(10, 15, 30, 0.98);
+      border-radius: 20px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 2600;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .chatbot-panel.active { display: flex; }
+    .chatbot-header {
+      padding: 12px 16px;
+      background: linear-gradient(135deg,#3a86ff,#00f5d4);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chatbot-header h4 { margin: 0; font-size: 14px; }
+    .chatbot-header span { font-size: 10px; opacity: 0.85; }
+    .chatbot-body {
+      padding: 10px;
+      flex: 1;
+      overflow-y: auto;
+      background: radial-gradient(circle at top, rgba(255,255,255,0.06), rgba(0,0,0,0.95));
+    }
+    .chatbot-input {
+      padding: 8px;
+      display: flex;
+      gap: 6px;
+      border-top: 1px solid rgba(255,255,255,0.15);
+      background: rgba(5,10,20,0.95);
+    }
+    .chatbot-input input {
+      flex: 1;
+      padding: 6px 10px;
+      border-radius: 16px;
+      border: 1px solid #555;
+      background: #111827;
+      color: #fff;
+      font-size: 12px;
+    }
+    .chatbot-input button {
+      border-radius: 16px;
+      border: none;
+      padding: 6px 12px;
+      font-size: 12px;
+      background: #22c55e;
+      color: #fff;
+      cursor: pointer;
+    }
+    .chat-msg { margin: 6px 0; display: flex; }
+    .chat-msg.user { justify-content: flex-end; }
+    .chat-bubble {
+      max-width: 85%;
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .chat-msg.user .chat-bubble {
+      background: #2563eb;
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+    .chat-msg.bot .chat-bubble {
+      background: #1f2933;
+      color: #e5e7eb;
+      border-bottom-left-radius: 2px;
+    }
+
+    @media (max-width: 900px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: -280px;
+        top: 0;
+        height: 100vh;
+        width: 280px;
+      }
+      .sidebar.active { left: 0; box-shadow: 5px 0 25px rgba(0,0,0,0.3); }
+      .hamburger { display: flex; }
+      .emergency-alert { width: 70px; height: 70px; font-size: 20px; }
+      .main { padding: 20px; }
+      .chatbot-panel { right: 10px; width: 90%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-icon icon1 large">❤️</div>
+  <div class="floating-icon icon2">💊</div>
+  <div class="floating-icon icon3 small">🍎</div>
+  <div class="floating-icon icon4">🩺</div>
+  <div class="floating-icon icon5 small">🧠</div>
+
+  <button class="emergency-alert" onclick="triggerEmergency()" title="SOS Emergency Alert">🚨</button>
+
+  <button class="chatbot-toggle" onclick="toggleChatbot()" title="Ask Alertix">💬</button>
+
+  <div class="chatbot-panel" id="chatbotPanel">
+    <div class="chatbot-header">
+      <div>
+        <h4>Alertix Assistant</h4>
+        <span>Medicines, diet & risk</span>
+      </div>
+      <button style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;"
+              onclick="toggleChatbot()">✕</button>
+    </div>
+    <div class="chatbot-body" id="chatbotBody">
+      <div class="chat-msg bot">
+        <div class="chat-bubble">
+          Hi! I’m the Alertix assistant. Ask about medicines, diet or diabetes risk.
+        </div>
+      </div>
+    </div>
+    <div class="chatbot-input">
+      <input id="chatInput" type="text" placeholder="Type your question..." />
+      <button onclick="sendChat()">Send</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="hamburger" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </div>
+
+    <nav class="sidebar" id="sidebar">
+      <h2>Alertix</h2>
+      <div class="nav-item active" onclick="showSection('overview', this)">🏠 Overview</div>
+      <div class="nav-item" onclick="showSection('emergency', this)">🚨 Emergency</div>
+      <div class="nav-item" onclick="showSection('calendar', this)">📅 Calendar</div>
+      <div class="nav-item" onclick="showSection('reminders', this)">🔔 Reminders</div>
+      <div class="nav-item" onclick="showSection('analytics', this)">📊 Analytics</div>
+      <div class="nav-item" onclick="showSection('diet', this)">🍎 Diet</div>
+    </nav>
+
+    <main class="main">
+      <div class="header">
+        <div class="logo">Alertix</div>
+        <div>📅 Jan 25, 2026</div>
+      </div>
+
+      <div id="overview" class="section active">
+        <div class="patient-header">
+          <h1>Patient Overview</h1>
+          <p>Location: Amaravati, AP | Age: 45 | Status: Stable ✅</p>
+        </div>
+        <div class="card" style="margin-top:20px;">
+          <h3>Today at a glance</h3>
+          <p class="small-text" style="margin-top:8px;">
+            Medicines scheduled: 2 • SOS alerts: 0 • High-sugar meals: 0
+          </p>
+        </div>
+      </div>
+
+      <div id="emergency" class="section">
+        <div class="patient-header">
+          <h1>🚨 Emergency Guardians</h1>
+          <p>On SOS we call guardians, share location and vitals, and alert the hospital.</p>
+        </div>
+        <div class="dashboard-grid">
+          <div class="card">
+            <h3>Guardian 1 – Sudha (Primary)</h3>
+            <div class="guardian-card">
+              <img src="https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=800"
+                   alt="Sudha" class="guardian-avatar">
+              <div>
+                <h4>Sudha (Primary)</h4>
+                <div>+91 8019597321</div>
+                <div style="color:#666;font-size:0.9em;">Guntur</div>
+                <button class="guardian-call"
+                        onclick="callGuardian('Sudha', '+918019597321')">📞 Call Sudha</button>
+              </div>
+            </div>
+
+            <h3 style="margin-top:20px;">Guardian 2 – Ravi (Secondary)</h3>
+            <div class="guardian-card">
+              <img src="https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=800"
+                   alt="Ravi" class="guardian-avatar">
+              <div>
+                <h4>Ravi (Secondary)</h4>
+                <div>+91 9398085731</div>
+                <div style="color:#666;font-size:0.9em;">Amaravati</div>
+                <button class="guardian-call"
+                        onclick="callGuardian('Ravi', '+919398085731')">📞 Call Ravi</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Emergency Status</h3>
+            <div id="emergencyStatus" style="font-size: 3em; margin: 20px 0;">🟢 STABLE</div>
+            <div style="font-size: 1.2em; color: #666;">
+              Glucose: <span id="glucoseMetric">134 mg/dL</span> | Heart: <span id="heartMetric">76 BPM</span>
+            </div>
+            <button class="guardian-call" style="width: 100%; margin-top: 20px;"
+                    onclick="simulateVitalsAlert()">🚨 Simulate Emergency</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="calendar" class="section">
+        <div class="patient-header">
+          <h1>📅 Calendar & Streaks</h1>
+          <p>Automatic monthly streak based on completed healthy days.</p>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <h3>Monthly Streak Calendar</h3>
+          <div id="calendarGrid" class="calendar-grid"></div>
+          <p class="small-text" style="margin-top:10px;">
+            Green days show how many recent days the patient completed all three meals.
+          </p>
+          <p style="margin-top:8px;">Monthly streak: <span id="calendarStreak">0 days</span></p>
+        </div>
+      </div>
+
+      <div id="reminders" class="section">
+        <div class="patient-header">
+          <h1>💊 Medicine Reminders</h1>
+          <p>Schedule with status tracking.</p>
+        </div>
+
+        <div class="dashboard-grid" style="margin-top:20px;">
+                    <div class="card">
+            <h3>Add Medicine</h3>
+            <form id="addMedicineForm" onsubmit="addNewMedicine(event)">
+              <div class="form-row">
+                <label for="medicineName">Medicine Name</label>
+                <input type="text" id="medicineName" placeholder="e.g. Aspirin 500mg" required />
+              </div>
+              <div class="form-row">
+                <label for="medicineTime">Time</label>
+                <input type="time" id="medicineTime" required />
+              </div>
+              <button type="submit" class="guardian-call" style="width: 100%; margin-top: 10px;">âž• Add Medicine</button>
+            </form>
+          </div>
+<div class="card">
+            <h3>Today’s Medicines</h3>
+            <div id="medFlashcards"></div>
+          </div>
+
+          <div class="card">
+            <h3>Reminder Timeline</h3>
+            <ul id="medTimeline" class="small-text"></ul>
+            <p class="small-text" style="margin-top:10px;">
+              When time is close, we can send notifications or SMS from the backend.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div id="analytics" class="section">
+        <div class="patient-header">
+          <h1>📊 Analytics</h1>
+          <p>Medicine adherence and high-sugar meals.</p>
+        </div>
+        <div class="dashboard-grid" style="margin-top:20px;">
+          <div class="card">
+            <h3>Medicine Adherence (%)</h3>
+            <canvas id="adherenceChart" height="180"></canvas>
+          </div>
+          <div class="card">
+            <h3>High-sugar Meals</h3>
+            <canvas id="sugarChart" height="180"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIET SECTION (screenshot UI) -->
+      <div id="diet" class="section">
+        <div class="patient-header">
+          <h1>🍎 Smart Diet & Treatment Budget</h1>
+          <p>Daily diet and treatment budget.</p>
+        </div>
+
+        <div class="dashboard-grid" style="margin-top:20px;">
+          <div class="card">
+            <h3>Daily Diet</h3>
+
+            <div class="diet-card">
+              <div class="diet-image" style="background-image:url('https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800');"></div>
+              <div>
+                <h4>Breakfast</h4>
+                <p>Idli or dosa with less oil, boiled egg, unsweetened tea.</p>
+                <label><input type="checkbox" class="diet-check" data-type="breakfast"> Done today</label>
+              </div>
+            </div>
+
+            <div class="diet-card">
+              <div class="diet-image" style="background-image:url('https://images.pexels.com/photos/1640778/pexels-photo-1640778.jpeg?auto=compress&cs=tinysrgb&w=800');"></div>
+              <div>
+                <h4>Lunch</h4>
+                <p>Brown rice or phulka, dal, sabji, salad, curd.</p>
+                <label><input type="checkbox" class="diet-check" data-type="lunch"> Done today</label>
+              </div>
+            </div>
+
+            <div class="diet-card">
+              <div class="diet-image" style="background-image:url('https://images.pexels.com/photos/3738768/pexels-photo-3738768.jpeg?auto=compress&cs=tinysrgb&w=800');"></div>
+              <div>
+                <h4>Dinner</h4>
+                <p>Roti, sabji, sprouts, early dinner before 8 pm.</p>
+                <label><input type="checkbox" class="diet-check" data-type="dinner"> Done today</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Streak & Treatment Budget</h3>
+
+            <div class="streak-row">
+              <span>Healthy diet streak (days in a row)</span>
+              <span id="dietStreak" class="streak-badge">0 days 🔴</span>
+            </div>
+
+            <div style="margin: 15px 0;">
+              <div class="small-text">
+                When all three meals are completed, we add one streak day.
+              </div>
+            </div>
+
+            <hr style="margin: 15px 0;" />
+
+            <div class="form-row">
+              <label for="budget">Hospital budget per month (₹)</label>
+              <input type="number" id="budget" placeholder="e.g. 3000" oninput="updateBudgetAnalysis()" />
+            </div>
+
+            <div id="budgetAnalysis" class="small-text" style="margin-top: 10px;">
+              Enter budget to see our plan.
+            </div>
+
+            <hr style="margin: 15px 0;" />
+
+            <h3 style="margin-top:10px;">📸 Meal Photo Analysis</h3>
+            <form id="mealPhotoForm" onsubmit="analyzeMealPhoto(event)">
+              <div class="form-row">
+                <label>Upload meal photo</label>
+                <input type="file" id="mealPhotoInput" accept="image/*" required />
+              </div>
+              <div class="form-row">
+                <label>Estimated sugar category</label>
+                <select id="mealSugarEstimate">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              <button type="submit" class="guardian-call">Analyze meal</button>
+            </form>
+            <div id="mealAnalysisResult" class="small-text" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="emergencyModal" class="emergency-modal">
+        <div class="emergency-content">
+          <h2 style="color: #ff4444; margin-bottom: 20px;">🚨 Emergency Alert Active</h2>
+          <div style="font-size: 1.2em; margin-bottom: 20px;">
+            📞 We are calling Sudha (+91 8019597321) and Ravi (+91 9398085731).<br>
+            📍 We send the patient’s location and vitals to our backend service.<br>
+            🏥 We alert the nearest government hospital (1.2 km) to arrange an ambulance.
+          </div>
+          <button onclick="cancelEmergency()" style="
+            background: #4ecdc4; color: white; border: none; 
+            padding: 15px 40px; border-radius: 25px; 
+            font-size: 1.2em; cursor: pointer; font-weight: bold;
+          ">✅ Cancel Alert</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:3000/api";
+
+    let emergencyActive = false;
+    const guardians = [
+      {name: 'Sudha (Primary)', phone: '+918019597321'},
+      {name: 'Ravi (Secondary)', phone: '+919398085731'}
+    ];
+
+    let medList = [];
+    const calendarDays = Array.from({length: 30}, (_, i) => ({
+      day: i + 1,
+      status: "none"
+    }));
+    let dietStreakCount = 0;
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('active');
+      document.querySelector('.hamburger').classList.toggle('active');
+    }
+
+    function showSection(sectionId, el) {
+      document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      document.getElementById(sectionId).classList.add('active');
+      if (el) el.classList.add('active');
+      if (window.innerWidth <= 768) {
+        document.getElementById('sidebar').classList.remove('active');
+        document.querySelector('.hamburger').classList.remove('active');
+      }
+    }
+
+    async function triggerEmergency() {
+      emergencyActive = true;
+      document.getElementById('emergencyModal').classList.add('active');
+
+      try {
+        await fetch(`${API_BASE}/sos`, { method: "POST" });
+      } catch (e) {
+        console.error("Error sending SOS", e);
+      }
+
+      guardians.forEach((guardian, index) => {
+        setTimeout(async () => {
+          try {
+            const res = await fetch(`${API_BASE}/call`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ toNumber: guardian.phone })
+            });
+            const data = await res.json();
+            if (!data.success) console.error(data.error);
+          } catch (err) {
+            console.error(`Network error while calling ${guardian.name}:`, err);
+          }
+        }, index * 2000);
+      });
+
+      emergencySound();
+    }
+
+    function cancelEmergency() {
+      emergencyActive = false;
+      document.getElementById('emergencyModal').classList.remove('active');
+    }
+
+    async function callGuardian(name, phone) {
+      alert(`We are calling ${name}\n${phone}\n\nPlease keep the phone nearby.`);
+      try {
+        const res = await fetch(`${API_BASE}/call`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ toNumber: phone })
+        });
+        const data = await res.json();
+        if (!data.success) alert(`Failed to start call: ${data.error || 'Unknown error'}`);
+      } catch (err) {
+        alert("Network error while starting call.");
+      }
+    }
+
+    function simulateVitalsAlert() {
+      document.getElementById("glucoseMetric").textContent = "187 mg/dL ⚠️";
+      document.getElementById("heartMetric").textContent = "112 BPM ⚠️";
+      document.getElementById("emergencyStatus").textContent = "🟡 CRITICAL";
+      setTimeout(() => triggerEmergency(), 1000);
+    }
+
+    function emergencySound() {
+      for(let i = 0; i < 3; i++) {
+        setTimeout(() => console.log('BEEP BEEP BEEP'), i * 1000);
+      }
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && emergencyActive) cancelEmergency();
+    });
+
+    document.addEventListener('click', function(e) {
+      const sidebar = document.getElementById('sidebar');
+      const hamburger = document.querySelector('.hamburger');
+      if (window.innerWidth <= 768 && sidebar.classList.contains('active') &&
+          !sidebar.contains(e.target) && !hamburger.contains(e.target)) {
+        sidebar.classList.remove('active');
+        hamburger.classList.remove('active');
+      }
+    });
+
+    async function loadMedicines() {
+      try {
+        const res = await fetch(`${API_BASE}/medicines`);
+        medList = await res.json();
+      } catch (e) {
+        console.error("Error loading medicines", e);
+        medList = [];
+      }
+    }
+
+    function renderMedFlashcards() {
+      const container = document.getElementById("medFlashcards");
+      const timeline = document.getElementById("medTimeline");
+      if (!container || !timeline) return;
+      container.innerHTML = "";
+      timeline.innerHTML = "";
+      medList.forEach(m => {
+        const card = document.createElement("div");
+        card.className = "medicine-flashcard";
+        card.innerHTML = `
+          <div class="left">
+            <div class="time">${m.time}</div>
+            <div>${m.name}</div>
+            <div class="small-text">Status: ${
+              m.status === "taken" ? "✅ Taken" :
+              m.status === "missed" ? "⚠️ Missed" : "⏰ Pending"
+            }</div>
+          </div>
+          <div class="right">
+            <div class="pill-icon">💊</div>
+            <button class="guardian-call" style="padding:6px 12px;font-size:12px;"
+                    onclick="markMedStatus(${m.id}, 'taken')">Taken</button>
+            <button class="guardian-call" style="padding:6px 12px;font-size:12px;background:linear-gradient(45deg,#ff6b6b,#ff8e53);"
+                    onclick="markMedStatus(${m.id}, 'missed')">Missed</button>
+          </div>
+        `;
+        container.appendChild(card);
+
+        const li = document.createElement("li");
+        li.textContent = `${m.time} – ${m.name} [${m.status}]`;
+        timeline.appendChild(li);
+      });
+    }
+
+    async function markMedStatus(id, status) {
+      try {
+        await fetch(`${API_BASE}/medicines/${id}/status`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        });
+        await loadMedicines();
+        renderMedFlashcards();
+      } catch (e) {
+        console.error("Error updating medicine status", e);
+      }
+    }
+
+    function addNewMedicine(event) {
+      event.preventDefault();
+      const medicineName = document.getElementById("medicineName").value.trim();
+      const medicineTime = document.getElementById("medicineTime").value;
+
+      if (!medicineName || !medicineTime) {
+        alert("Please fill in all fields");
+        return;
+      }
+
+      // Convert 24-hour time to 12-hour format
+      const [hours, minutes] = medicineTime.split(':');
+      const hour = parseInt(hours, 10);
+      const meridiem = hour >= 12 ? 'PM' : 'AM';
+      const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+      const formattedTime = `${String(displayHour).padStart(2, '0')}:${minutes} ${meridiem}`;
+
+      // Create new medicine object
+      const newMedicine = {
+        id: Math.max(...medList.map(m => m.id), 0) + 1,
+        name: medicineName,
+        time: formattedTime,
+        status: "pending"
+      };
+
+      // Add to medList
+      medList.push(newMedicine);
+
+      // Clear the form
+      document.getElementById("addMedicineForm").reset();
+
+      // Re-render the medicines
+      renderMedFlashcards();
+
+      // Show success message
+      alert(`✅ Medicine "${medicineName}" added for ${formattedTime}`);
+    }
+
+    function updateDietStreak() {
+      const checks = document.querySelectorAll(".diet-check");
+      let allDone = true;
+      checks.forEach(c => { if (!c.checked) allDone = false; });
+
+      if (allDone && checks.length > 0) {
+        dietStreakCount += 1;
+      } else if (!allDone) {
+        dietStreakCount = 0;
+      }
+      const badge = document.getElementById("dietStreak");
+      if (badge) {
+        badge.textContent = dietStreakCount + (dietStreakCount === 1 ? " day 🟢" : " days 🟢");
+      }
+
+      autoFillCalendarFromDietStreak();
+      renderCalendar();
+    }
+
+    function autoFillCalendarFromDietStreak() {
+      const totalDays = calendarDays.length;
+      for (let i = 0; i < totalDays; i++) calendarDays[i].status = "none";
+      for (let i = 0; i < dietStreakCount && i < totalDays; i++) {
+        const indexFromEnd = totalDays - 1 - i;
+        calendarDays[indexFromEnd].status = "done";
+      }
+      updateCalendarStreak();
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById("calendarGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      calendarDays.forEach((d) => {
+        const div = document.createElement("div");
+        div.className = "calendar-day " + (d.status === "done" ? "done" : d.status === "missed" ? "missed" : "");
+        div.textContent = d.day;
+        grid.appendChild(div);
+      });
+      updateCalendarStreak();
+    }
+
+    function updateCalendarStreak() {
+      const streakSpan = document.getElementById("calendarStreak");
+      if (!streakSpan) return;
+      let streak = 0;
+      calendarDays.forEach(d => { if (d.status === "done") streak++; });
+      streakSpan.textContent = streak + " days";
+    }
+
+    function updateBudgetAnalysis() {
+      const val = parseInt(document.getElementById("budget").value || "0", 10);
+      const el = document.getElementById("budgetAnalysis");
+      if (!el) return;
+      if (!val || val <= 0) {
+        el.textContent = "Enter budget to see our plan.";
+        return;
+      }
+      if (val < 1000) {
+        el.textContent = "Low budget: we focus on government hospitals and free diabetes camps with strong diet and medicine adherence.";
+      } else if (val < 3000) {
+        el.textContent = "Medium budget: mix of government and affordable private clinics with quarterly specialist visits.";
+      } else {
+        el.textContent = "High budget: package at a diabetes centre with frequent follow-ups and dietician support.";
+      }
+    }
+
+    async function analyzeMealPhoto(event) {
+      event.preventDefault();
+      const fileInput = document.getElementById("mealPhotoInput");
+      const sugar = document.getElementById("mealSugarEstimate").value;
+      const resultEl = document.getElementById("mealAnalysisResult");
+
+      if (!fileInput.files[0]) {
+        alert("Please select a photo.");
+        return;
+      }
+
+      let msg;
+      if (sugar === "low") {
+        msg = "Meal is diabetes-friendly with low sugar.";
+      } else if (sugar === "medium") {
+        msg = "Meal has moderate sugar; okay occasionally with walking.";
+      } else {
+        msg = "Meal is high in sugar; we recommend limiting it.";
+      }
+
+      resultEl.textContent = msg + " Later we can connect a nutrition AI API to detect sugar automatically.";
+
+      try {
+        await fetch(`${API_BASE}/meals`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sugarLevel: sugar })
+        });
+      } catch (e) {
+        console.error("Error logging meal", e);
+      }
+    }
+
+    async function initCharts() {
+      const ctx1 = document.getElementById("adherenceChart");
+      const ctx2 = document.getElementById("sugarChart");
+      if (!ctx1 || !ctx2) return;
+
+      const labels = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+      let adherenceData = [0,0,0,0,0,0,0];
+      let sugarData = [0,0,0,0,0,0,0];
+      try {
+        const res = await fetch(`${API_BASE}/stats`);
+        const stats = await res.json();
+        adherenceData = stats.adherence || adherenceData;
+        sugarData = stats.sugar || sugarData;
+      } catch (e) {
+        console.error("Error fetching stats", e);
+      }
+
+      new Chart(ctx1, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Adherence %",
+            data: adherenceData,
+            borderColor: "#06d6a0",
+            backgroundColor: "rgba(6,214,160,0.3)",
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { min: 0, max: 100 } }
+        }
+      });
+
+      new Chart(ctx2, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "High-sugar meals",
+            data: sugarData,
+            backgroundColor: "rgba(255,99,132,0.7)"
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function toggleChatbot() {
+      const panel = document.getElementById("chatbotPanel");
+      panel.classList.toggle("active");
+    }
+
+    function sendChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      addChatMessage("user", text);
+      input.value = "";
+      setTimeout(() => {
+        const reply = generateBotReply(text.toLowerCase());
+        addChatMessage("bot", reply);
+      }, 500);
+    }
+
+    function addChatMessage(sender, text) {
+      const body = document.getElementById("chatbotBody");
+      const msgDiv = document.createElement("div");
+      msgDiv.className = "chat-msg " + sender;
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble";
+      bubble.textContent = text;
+      msgDiv.appendChild(bubble);
+      body.appendChild(msgDiv);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function generateBotReply(text) {
+      if (text.includes("medicine") || text.includes("reminder")) {
+        return "Medicines should be taken on time. If doses are missed, we shift them earlier in the evening.";
+      }
+      if (text.includes("diet") || text.includes("food") || text.includes("meal")) {
+        return "We keep meals low in sugar and high in fibre and protein and avoid sugary drinks.";
+      }
+      if (text.includes("risk") || text.includes("diabetes")) {
+        return "Regular medicines, healthy diet and daily walking together reduce diabetes risk.";
+      }
+      if (text.includes("sos") || text.includes("emergency")) {
+        return "In an emergency, we press the red SOS button so we call Sudha and Ravi and alert the hospital.";
+      }
+      return "I can talk about medicines, diet, SOS flow or diabetes risk. Try asking about any of these.";
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      document.querySelectorAll(".diet-check").forEach(c => {
+        c.addEventListener("change", updateDietStreak);
+      });
+      await loadMedicines();
+      renderMedFlashcards();
+      renderCalendar();
+      initCharts();
+    });
+  </script>
+</body>
+</html>
