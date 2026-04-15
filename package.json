@@ -1,18 +1,22 @@
 {
   "name": "alertix-app",
   "version": "1.0.0",
+  "description": "Alertix - Patient Health Dashboard with Medicine Reminders, Diet Tracking, and Emergency Alerts",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": ["healthcare", "patient", "medicine", "reminders", "dashboard"],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "body-parser": "^2.2.2",
     "cors": "^2.8.6",
     "express": "^5.2.1"
-  },
-  "description": ""
+  }
 }
